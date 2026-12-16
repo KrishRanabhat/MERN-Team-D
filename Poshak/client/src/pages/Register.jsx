@@ -2,10 +2,49 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import API from '../services/api';
 
 function Register() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+
+    setMessage(''); setError('');
+
+    if (password != confirmPassword) {
+      setError('The Passwords dont match.');
+      return;
+    }
+
+    try {
+      const response = await API.post('/auth/register', {
+        name, email, password
+      });
+
+      setMessage(response.data.message);
+
+      setName('');
+      setEmail('');
+      setPassword('');
+      setConfirmPassword('');
+
+
+    } catch (error) {
+
+      setError(error.response?.data?.message || 'Something went wrong. Please try again.');
+
+    }
+
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F0EFED]">
@@ -24,7 +63,7 @@ function Register() {
             Join POSHAK and unlock your style
           </p>
 
-          <form className="space-y-4">
+          <form onSubmit={handleRegister} className="space-y-4">
 
             {/* Full Name */}
             <div>
@@ -34,7 +73,8 @@ function Register() {
 
               <input
                 type="text"
-                placeholder="Enter your full name"
+                placeholder="Enter your full name" 
+                value={name} onChange={(e) => setName(e.target.value)}
                 className="w-full h-10 border border-[#77716F] rounded-md px-3 outline-none focus:border-[#75466F]"
                 required
               />
@@ -49,6 +89,7 @@ function Register() {
               <input
                 type="email"
                 placeholder="Enter your email"
+                value={email} onChange={(e) => setEmail(e.target.value)}
                 className="w-full h-10 border border-[#77716F] rounded-md px-3 outline-none focus:border-[#75466F]"
                 required
               />
@@ -64,6 +105,7 @@ function Register() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Create a password"
+                  value={password} onChange={(e) => setPassword(e.target.value)}
                   className="w-full h-10 border border-[#77716F] rounded-md px-3 pr-16 outline-none focus:border-[#75466F]"
                   required
                 />
@@ -88,6 +130,7 @@ function Register() {
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   placeholder="Confirm your password"
+                  value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full h-10 border border-[#77716F] rounded-md px-3 pr-16 outline-none focus:border-[#75466F]"
                   required
                 />
@@ -102,6 +145,15 @@ function Register() {
               </div>
             </div>
 
+            {message && (<p className="text-sm text-green-700 text-center">
+              {message}
+              </p>
+            )}
+            
+            {error && (<p className="text-sm text-red-600 text-center">
+              {error}
+              </p>
+            )}
 
             {/* Register Button */}
             <button

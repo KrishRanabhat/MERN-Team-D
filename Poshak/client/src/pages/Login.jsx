@@ -2,9 +2,45 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import API from '../services/api';
+
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+
+    setMessage('');
+    setError('');
+
+    try {
+      const response = await API.post('/auth/login', {
+        email, password
+      });
+console.log('Complete response:', response);
+console.log('Response data:', response.data);
+console.log('JWT token:', response.data.token);
+      // Store JWT Token
+      localStorage.setItem('token', response.data.token);
+
+      // Store User Information
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+
+      setMessage('Logged in succesfully');
+
+      console.log('Logged in User:', response.data);
+
+
+    } catch (error){
+      setError(error.response?.data?.message || 'Login Failed. Please try again.');
+
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F0EFED]">
@@ -23,7 +59,7 @@ function Login() {
           </h1>
 
           {/* Login Form */}
-          <form className="space-y-4">
+          <form onSubmit={handleLogin} className="space-y-4">
 
             {/* Email Address */}
             <div>
@@ -38,6 +74,7 @@ function Login() {
                 id="email"
                 type="email"
                 placeholder="Enter your email"
+                value={email} onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 required
                 className="w-full h-11 border border-[#77716F] rounded-md px-3 bg-transparent outline-none focus:border-[#75466F] focus:ring-1 focus:ring-[#75466F]"
@@ -58,6 +95,7 @@ function Login() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Enter your password"
+                  value={password} onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
                   className="w-full h-11 border border-[#77716F] rounded-md px-3 pr-16 bg-transparent outline-none focus:border-[#75466F] focus:ring-1 focus:ring-[#75466F]"
@@ -92,6 +130,17 @@ function Login() {
               </Link>
 
             </div>
+            
+            {message && (<p className="text-sm text-green-700 text-center">
+              {message}
+              </p>
+            )}
+            
+            {error && (<p className="text-sm text-red-600 text-center">
+              {error}
+              </p>
+            )}
+
 
             {/* Login Button */}
             <button
