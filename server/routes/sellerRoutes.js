@@ -2,20 +2,20 @@
 const express = require("express");
 const router = express.Router();
 
-
 const {
   registerSeller,
   loginSeller,
-  getSellerProfile, 
+  getSellerProfile,
+  updateSellerProfile,
 } = require("../controllers/sellerController");
+
+const authMiddleware = require("../middleware/authMiddleware");
 
 // Seller registration
 router.post("/register", registerSeller);
 
 // Seller login
 router.post("/login", loginSeller);
-
-const authMiddleware = require("../middleware/authMiddleware");
 
 // Protected test route
 router.get("/verify", authMiddleware, (req, res) => {
@@ -26,6 +26,10 @@ router.get("/verify", authMiddleware, (req, res) => {
   });
 });
 
-// Protected seller profile route
+// Get seller profile
 router.get("/profile", authMiddleware, getSellerProfile);
+
+// Update seller profile
+router.put("/profile", authMiddleware, updateSellerProfile);
+
 module.exports = router;
