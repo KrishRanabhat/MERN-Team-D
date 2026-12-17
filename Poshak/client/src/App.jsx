@@ -7,6 +7,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Profile from './pages/Profile';
 import EditProfile from './pages/EditProfile';
+import ProtectedRoute from './components/ProtectedRoute';
 
 
 function App() {
@@ -22,11 +23,13 @@ function App() {
 
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route path="/profile" element={<Profile />} />
+      <Route element={<ProtectedRoute />}/>
 
-      <Route path="/edit-profile" element={<EditProfile />} />
+      <Route path="/profile" element={<Profile />} />
       
-    </Routes>
+      <Route path="/edit-profile" element={<EditProfile />} />    
+      
+      </Routes>
   );
 }
 

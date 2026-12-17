@@ -1,16 +1,21 @@
 
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
+
 
 
 function Login() {
+  const { login } = useContext(AuthContext);
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -22,18 +27,12 @@ function Login() {
       const response = await API.post('/auth/login', {
         email, password
       });
-console.log('Complete response:', response);
-console.log('Response data:', response.data);
-console.log('JWT token:', response.data.token);
-      // Store JWT Token
-      localStorage.setItem('token', response.data.token);
 
-      // Store User Information
-      localStorage.setItem('user', JSON.stringify(response.data.user));
+      login(response.data.user, response.data.token);
 
       setMessage('Logged in succesfully');
 
-      console.log('Logged in User:', response.data);
+      console.log('Logged in User:', response.data.user);
 
 
     } catch (error){
