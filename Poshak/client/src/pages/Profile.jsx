@@ -1,15 +1,61 @@
 
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import API from '../services/api';
+import { useState, useEffect, useContext} from 'react';
+import { AuthContext } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 
 function Profile() {
-  // Temporary Test sample of customer data.
-  const user = {
-    name: 'Krish Ranabhat',
-    email: 'krish@example.com',
-    phone: '+977 9800000000',
-    address: 'Kathmandu, Nepal',
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const { logout } = useContext(AuthContext);
+  const navigate = useNavigate();
+
+  // Fetch logged in user's profile
+  useEffect(() => {
+    const fetchProfile = async() => {
+      try {
+        const response = await API.get('/users/profile');
+        setUser(response.data.user);
+
+      } catch (error) {
+        setError(error.response?.data?.message || 'Unable to retrieve profile');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
+  }, []); 
+
+
+  // Logout function
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
   };
+
+
+  if (loading) {
+    return <p className="text-center mt-10">Loading Profile.....</p>;
+  }
+
+  if (error) {
+    return <p className="text-center mt-10 text-red-600">{error}</p>;
+  }
+
+  if (!user) {
+    return <p className="text-center mt-10">Profile Not Found.</p>;
+  }
+
+  // Temporary Test sample of customer data.
+  // const user = {
+  //   name: 'Krish Ranabhat',
+  //   email: 'krish@example.com',
+  //   phone: '+977 9800000000',
+  //   address: 'Kathmandu, Nepal',
+  // };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F0EFED]">
@@ -131,12 +177,12 @@ function Profile() {
 
         {/* Logout */}
         <div className="mt-8 text-right">
-          <Link
-            to="/login"
-            className="inline-block border border-[#804D7D] text-[#75466F] px-6 py-2 rounded-md font-crimson hover:bg-[#804D7D] hover:text-white transition duration-200"
-          >
+          <button onClick={handleLogout} 
+          className="inline-block border border-[#804D7D] text-[#75466F] px-6 py-2 rounded-md 
+          font-crimson hover:bg-[#804D7D] hover:text-white transition duration-200">
+
             Logout
-          </Link>
+          </button>
         </div>
 
       </main>

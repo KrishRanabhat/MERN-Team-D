@@ -1,20 +1,51 @@
 
-import { useState } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 
 function EditProfile() {
   const navigate = useNavigate();
+  const { user, token, login } = useContext(AuthContext);
 
-  // Temporary customer information
-  const [formData, setFormData] = useState({
-    name: 'Krish Ranabhat',
-    email: 'krish@example.com',
-    phone: '+977 9800000000',
-    address: 'Kathmandu, Nepal',
+  const [ formData, setFormData ] = useState({
+    name:'',
+    email:'',
+    phone:'',
+    address:'',
   });
 
-  // Handle input changes
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  // Fetch Profile Information
+  useEffect(() => {
+    const fetchProfile = async() => {
+      try {
+        const response = await API.get('/users/profile');
+
+        setFormData({
+          name: response.data.user.name || '',
+          email: response.data.user.email || '',
+          phone: response.data.user.phone || '',
+          address: response.data.user.address || ''
+        });
+
+
+      } catch (error) {
+        setError(error.response?.data?.message || 'Unable to load profile information.')
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  // Handle Input Changes
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -22,18 +53,52 @@ function EditProfile() {
       ...previousData,
       [name]: value,
     }));
+
   }
 
-  // Handle form submission
-  function handleSubmit(event) {
+  // Submit updated profile
+  async function handleSubmit(event) {
     event.preventDefault();
+    setError('');
+    setMessage('');
+    setSaving(true);
 
-    console.log('Updated Profile:', formData);
+    try {
+      const response = await API.put('/users/profile', {
+        name: formData.name,
+        phone: formData.phone,
+        address: formData.address,
+      });
+      
+      // Update authentication information
+      login(response.data.user.name, token);
+      setMessage('Profile updated Successfully.');
+      navigate('/profile');
 
-    alert('Profile updated successfully!');
 
-    navigate('/profile');
+    } catch (error){
+      setError(error.response?.data?.message || 'Unable to Update Profile. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
+
+  if (loading) {
+    return <p className="text-center mt-10">Loadng Profile.....</p>
+  }
+
+  if (error && !formData.email) {
+    return <p className="text-center mt-10 text-red-600">{error}</p>
+  }
+
+  // Temporary customer information
+  // const [formData, setFormData] = useState({
+  //   name: 'Krish Ranabhat',
+  //   email: 'krish@example.com',
+  //   phone: '+977 9800000000',
+  //   address: 'Kathmandu, Nepal',
+  // });
+
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F0EFED]">
@@ -57,6 +122,14 @@ function EditProfile() {
           onSubmit={handleSubmit}
           className="bg-white rounded-lg shadow-sm p-6 md:p-8 space-y-6"
         >
+
+          {error && (
+            <p className="text-red-600 text-sm">{error}</p>
+          )}
+
+          {message && (
+            <p className="text-green-600 text-sm">{message}</p>
+          )}
 
           {/* Full Name */}
           <div>
@@ -92,8 +165,7 @@ function EditProfile() {
               name="email"
               type="email"
               value={formData.email}
-              onChange={handleChange}
-              required
+              readOnly
               className="w-full h-11 border border-[#C9BFC5] rounded-md px-3 outline-none focus:border-[#75466F] focus:ring-1 focus:ring-[#75466F]"
             />
           </div>
@@ -143,14 +215,13 @@ function EditProfile() {
               type="submit"
               className="flex-1 h-11 bg-[#804D7D] text-white rounded-md font-crimson font-semibold hover:bg-[#43233F] transition duration-200"
             >
-              Save Changes
+              {saving ? 'Saving.....': 'Save Changes'}
             </button>
-
             <Link
-              to="/profile"
-              className="flex-1 h-11 border border-[#804D7D] text-[#75466F] rounded-md font-crimson flex items-center justify-center hover:bg-[#E7DED6] transition duration-200"
+            to="/profile"
+            className="flex-1 h-11 border border-[#804D7D] text-[#75466F] rounded-md font-crimson flex items-center justify-center hover:bg-[#E7DED6] transition duration-200"
             >
-              Cancel
+            Cancel
             </Link>
 
           </div>
