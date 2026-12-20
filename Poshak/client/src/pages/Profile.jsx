@@ -175,6 +175,51 @@ function Profile() {
 
         </section>
 
+
+{/* Account Security */}
+<section className="w-full bg-white rounded-lg p-6 md:p-8 shadow-sm border border-[#EEE7ED] mt-8 mb-8">
+
+  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+
+    {/* Security Information */}
+    <div className="flex items-start gap-4">
+
+      <div className="w-12 h-12 flex-shrink-0 flex items-center justify-center rounded-lg bg-[#F5EDF4]">
+        <span className="text-2xl">🔒</span>
+      </div>
+
+      <div>
+        <h2 className="text-xl font-crimson font-bold text-[#43233F] mb-2">
+          Account Security
+        </h2>
+
+        <p className="text-sm text-[#77716F] leading-relaxed">
+          Protect your account and personal information by keeping your
+          password secure and updating it regularly.
+        </p>
+        
+      </div>
+
+    </div>
+
+    {/* Change Password Button */}
+    <div className="sm:flex-shrink-0 sm:ml-4">
+
+      <Link
+        to="/change-password"
+        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#804D7D] text-white rounded-md font-crimson hover:bg-[#43233F] transition duration-200"
+      >
+        <span>Change Password</span>
+        <span>→</span>
+      </Link>
+
+    </div>
+
+  </div>
+
+</section>
+
+
         {/* Logout */}
         <div className="mt-8 text-right">
           <button onClick={handleLogout} 
@@ -185,7 +230,7 @@ function Profile() {
           </button>
         </div>
 
-      </main>
+      </main>      
 
       <footer className="h-12 bg-[#804D7D]"></footer>
     </div>

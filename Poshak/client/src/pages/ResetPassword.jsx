@@ -1,31 +1,67 @@
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import API from '../services/api';
 
 function ResetPassword() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
+    setMessage('');
+    setError('');
+
+    if (!token) {
+      setError('Invalid password reset link. Please request a new one.');
+      return;
+    }
+
     if (password !== confirmPassword) {
-      setMessage('Passwords do not match.');
+      setError('Passwords do not match.');
       return;
     }
 
     if (password.length < 8) {
-      setMessage('Password must contain at least 8 characters.');
+      setError('Password must contain at least 8 characters.');
       return;
     }
 
-    setMessage('Your password has been updated successfully.');
+    try {
+      setLoading(true);
+
+      const response = await API.post('/auth/reset-password', {
+        token,
+        newPassword: password,
+      });
+
+      setMessage(response.data.message);
+      setSuccess(true);
+
+      setPassword('');
+      setConfirmPassword('');
+
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+        'Unable to reset password. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -65,6 +101,7 @@ function ResetPassword() {
                   placeholder="Enter new password"
                   required
                   minLength={8}
+                  disabled={success}
                   className="w-full h-11 border border-[#77716F] rounded-md px-3 pr-16 bg-transparent outline-none focus:border-[#75466F] focus:ring-1 focus:ring-[#75466F]"
                 />
 
@@ -96,6 +133,7 @@ function ResetPassword() {
                   placeholder="Confirm new password"
                   required
                   minLength={8}
+                  disabled={success}
                   className="w-full h-11 border border-[#77716F] rounded-md px-3 pr-16 bg-transparent outline-none focus:border-[#75466F] focus:ring-1 focus:ring-[#75466F]"
                 />
 
@@ -109,31 +147,52 @@ function ResetPassword() {
               </div>
             </div>
 
-            {/* Message */}
+            {/* Error Message */}
+            {error && (
+              <p className="text-center text-sm font-crimson text-red-600">
+                {error}
+              </p>
+            )}
+
+            {/* Success Message */}
             {message && (
-              <p className="text-center text-sm font-crimson text-[#75466F]">
+              <p className="text-center text-sm font-crimson text-green-700">
                 {message}
               </p>
             )}
 
             {/* Update Password */}
-            <button
-              type="submit"
-              className="w-full h-11 bg-[#804D7D] text-white rounded-md font-crimson font-semibold hover:bg-[#43233F] transition"
-            >
-              Update Password
-            </button>
+            {!success && (
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-11 bg-[#804D7D] text-white rounded-md font-crimson font-semibold hover:bg-[#43233F] transition disabled:opacity-60"
+              >
+                {loading ? 'Updating...' : 'Update Password'}
+              </button>
+            )}
+
+            {success && (
+              <Link
+                to="/login"
+                className="block text-center w-full h-11 leading-[44px] bg-[#804D7D] text-white rounded-md font-crimson font-semibold hover:bg-[#43233F] transition"
+              >
+                Back to Login
+              </Link>
+            )}
 
           </form>
 
-          <p className="text-center text-sm font-crimson text-[#674B63] mt-8">
-            <Link
-              to="/login"
-              className="font-bold text-[#75466F] hover:underline"
-            >
-              Back to Login
-            </Link>
-          </p>
+          {!success && (
+            <p className="text-center text-sm font-crimson text-[#674B63] mt-8">
+              <Link
+                to="/login"
+                className="font-bold text-[#75466F] hover:underline"
+              >
+                Back to Login
+              </Link>
+            </p>
+          )}
 
         </div>
 

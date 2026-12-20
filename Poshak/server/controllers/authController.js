@@ -3,6 +3,7 @@ const User = require('../models/User');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const transporter = require('../config/mailer');
 
 // Register User
 const registerUser = async (req, res) => {
@@ -121,12 +122,13 @@ const loginUser = async (req, res) => {
 };
 
 // Forgot Password
-const forgotPassword = async(req, res) => {
-    try{
+
+const forgotPassword = async (req, res) => {
+    try {
         const { email } = req.body;
 
         if (!email) {
-            return res.status(400).json ({
+            return res.status(400).json({
                 message: 'Please enter your email address.'
             });
         }
@@ -136,34 +138,72 @@ const forgotPassword = async(req, res) => {
             email: email.trim().toLowerCase()
         });
 
-        const responseMessage = 'If an account exists based on your provided email, then the reset link will be sent.'
+        const responseMessage =
+            'If an account exists based on your provided email, then the reset link will be sent.';
 
-        if(!user) {
-            return res.status(200).json ({
+        if (!user) {
+            return res.status(200).json({
                 message: responseMessage
             });
         }
 
-        // Generate Reset Token
+        // Generate reset token
         const passwordResetToken = crypto.randomBytes(32).toString('hex');
 
-        const hashedToken = crypto.createHash('sha256').update(passwordResetToken).digest('hex');
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(passwordResetToken)
+            .digest('hex');
 
-        // Store hased password
+        // Store hashed token and expiry
         user.resetPasswordToken = hashedToken;
         user.resetPasswordExpires = Date.now() + 15 * 60 * 1000;
 
         await user.save();
 
-        // Temporary link
-        const resetLink = `http://localhost:5174/reset-password?token=${passwordResetToken}`;
+        // Create reset link
+        const resetLink =
+            `${process.env.CLIENT_URL}/reset-password?token=${passwordResetToken}`;
 
-        console.log('Password reset link:', resetLink);
+        // Send reset email
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: user.email,
+            subject: 'POSHAK - Password Reset Request',
+            text: `Hello ${user.name},
+            
+            We received a request to reset your POSHAK account password.
+            Click the link below to reset your password: ${resetLink}
+
+            This link expires in 15 minutes.
+
+            If you did not request this, please ignore this email.
+
+            POSHAK Team`,
+            html: `
+                <h2>POSHAK Password Reset</h2>
+                <p>Hello ${user.name},</p>
+                <p>We received a request to reset your POSHAK account password.</p>
+                <p>Click the button below to reset your password:</p>
+                <a href="${resetLink}"
+                   style="background-color:#43233F;
+                          color:white;
+                          padding:12px 20px;
+                          text-decoration:none;
+                          border-radius:5px;">
+                    Reset Password
+                </a>
+                <p>This link expires in 15 minutes.</p>
+                <p>If you did not request this, please ignore this email.</p>
+                <p>POSHAK Team</p>
+            `
+        });
+
+        console.log('Password reset email sent successfully.');
 
         return res.status(200).json({
             message: responseMessage
         });
-
 
     } catch (error) {
         console.error('Error on Forgot Password:', error);
@@ -171,10 +211,9 @@ const forgotPassword = async(req, res) => {
         return res.status(500).json({
             message: 'Server error while requesting password reset.'
         });
-
     }
-
 };
+
 
 const resetPassword = async(req, res) => {
     try{

@@ -2,15 +2,39 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import API from '../services/api';
+
 
 function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
-  function handleSubmit(e) {
+
+
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    setSubmitted(true);
+    setError('');
+    setMessage('');
+    setLoading(true);
+
+    try{
+      const response = await API.post('/auth/forgot-password', { email, 
+
+      });
+
+      setMessage(response.data.message);
+      setSubmitted(true);
+
+    } catch (error){
+      setError(error.response?.data?.message || 'Unable to process your request. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+
   }
 
   return (
@@ -31,6 +55,11 @@ function ForgotPassword() {
             Don't worry! Enter your registered email address
             and we'll help you reset your password.
           </p>
+
+          {error && (<p className="text-center text-sm text-red-600 mb-4">
+            {error}
+            </p>
+          )}
 
           {!submitted ? (
 
@@ -55,9 +84,10 @@ function ForgotPassword() {
 
               {/* Submit Button */}
               <button type="submit"
-                className="w-full h-11 bg-[#804D7D] text-white rounded-md font-crimson font-semibold hover:bg-[#43233F] transition"
+              disabled={loading}
+                className="w-full h-11 bg-[#804D7D] text-white rounded-md font-crimson font-semibold hover:bg-[#43233F] transition disabled:opacity-60"
               >
-                Send Reset Link
+              {loading ? 'Sending.....' : 'Send Reset Link'}
               </button>
 
             </form>
@@ -67,12 +97,17 @@ function ForgotPassword() {
             <div className="text-center space-y-4">
 
               <p className="text-[#674B63] font-crimson">
-                If an account exists for {email}, password reset
-                instructions will be sent to that email address.
+                {message}
               </p>
 
               <button
-                onClick={() => setSubmitted(false)}
+                onClick={() => {
+                  setSubmitted(false);
+                  setEmail('');
+                  setMessage('');
+                  setError('');
+                }}
+
                 className="text-[#75466F] font-crimson underline"
               >
                 Try another email
