@@ -16,12 +16,20 @@ const userSchema = new mongoose.Schema(
         trim: true
     },
 
+    googleId: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
+
     password: {
         type: String,
-        required: [true, 'Password is Required'],
+        required: function () {
+        return !this.googleId;
+    },
         minlength: 8,
         select: false
-    },
+},
 
     phone: {
         type: String,

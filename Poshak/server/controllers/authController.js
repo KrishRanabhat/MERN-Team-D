@@ -4,6 +4,8 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const transporter = require('../config/mailer');
+const { OAuth2Client } = require('google-auth-library');
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Register User
 const registerUser = async (req, res) => {
@@ -265,5 +267,101 @@ const resetPassword = async(req, res) => {
     }
 };
 
-module.exports = { registerUser, loginUser, forgotPassword, resetPassword };
+// Google Login
+const googleLogin = async (req, res) => {
+    try {
+        const { credential } = req.body;
+
+        if (!credential) {
+            return res.status(400).json({
+                message: 'Google credential is required.'
+            });
+        }
+
+        // Verify Google ID token
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID
+        });
+
+        const payload = ticket.getPayload();
+
+        const {
+            sub: googleId,
+            email,
+            name,
+            email_verified
+        } = payload;
+
+        // Ensure Google has verified the email
+        if (!email || !email_verified) {
+            return res.status(401).json({
+                message: 'Google account email is not verified.'
+            });
+        }
+
+        // First, check whether this Google account already exists
+        let user = await User.findOne({ googleId });
+
+        if (!user) {
+            // Check whether an account already exists with this email
+            user = await User.findOne({
+                email: email.toLowerCase()
+            });
+
+            if (user) {
+                // Prevent linking a different Google account
+                if (user.googleId && user.googleId !== googleId) {
+                    return res.status(409).json({
+                        message: 'This email is already linked to another Google account.'
+                    });
+                }
+
+                // Link Google to the existing account
+                user.googleId = googleId;
+                await user.save();
+
+            } else {
+                // Create a new Google-only customer account
+                user = await User.create({
+                    name,
+                    email: email.toLowerCase(),
+                    googleId,
+                    role: 'customer'
+                });
+            }
+        }
+
+        // Generate POSHAK JWT
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            process.env.JWT_TOKEN,
+            { expiresIn: '1d' }
+        );
+
+        return res.status(200).json({
+            message: 'Google login successful!',
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        console.error('Google login error:', error);
+
+        return res.status(500).json({
+            message: 'Google authentication failed. Please try again.'
+        });
+    }
+};
+
+
+module.exports = { registerUser, loginUser, forgotPassword, resetPassword, googleLogin };
 

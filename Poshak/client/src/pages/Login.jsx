@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import API from '../services/api';
 import { AuthContext } from '../context/AuthContext';
+import { GoogleLogin } from '@react-oauth/google';
 
 
 
@@ -40,6 +41,30 @@ function Login() {
 
     }
   };
+
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+  setMessage('');
+  setError('');
+
+  try {
+    const response = await API.post('/auth/google', {
+      credential: credentialResponse.credential,
+    });
+
+    login(response.data.user, response.data.token);
+
+    setMessage('Google login successful!');
+
+    console.log('Google Logged In User:', response.data.user);
+
+  } catch (error) {
+    setError(
+      error.response?.data?.message ||
+      'Google login failed. Please try again.'
+    );
+  }
+};
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F0EFED]">
@@ -158,15 +183,21 @@ function Login() {
               
               <div className="flex-1 h-px bg-[#C9BFC5]"></div>
             </div>
-
+            
+            
             {/* Google Login */}
-            <button
-              type="button"
-              className="w-full h-11 border border-[#77716F] rounded-md text-[#674B63] font-crimson hover:bg-[#E7DED6] transition duration-200"
-            >
-              <span className="font-bold mr-2">G</span>
-              Continue With Google
-            </button>
+            <div className="flex justify-center">
+              <GoogleLogin onSuccess={handleGoogleSuccess}
+              onError={() => {
+                setError('Google sign-in was unsuccessful. Please try again.');
+              }}
+              theme="outline"
+              size="large"
+              shape="rectangular"
+              text="continue_with"
+              width="350"
+              />
+            </div>
 
             {/* Registration Link */}
             <p className="text-center text-sm font-crimson text-[#674B63] pt-4">
